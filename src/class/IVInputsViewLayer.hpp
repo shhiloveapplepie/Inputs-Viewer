@@ -15,6 +15,7 @@ public:
     LevelSettings const& getLevelSettings() const noexcept;
     void setLevelSettings(LevelSettingsType type);
     void releaseAllButtons();
+    void setHistoryActive(bool active);
     void refreshDisplay();
     void resetTotalInputs();
     void onSettingEvent();
@@ -23,6 +24,7 @@ public:
     PlayerInputNode* m_p1InputNode = nullptr;
     PlayerInputNode* m_p2InputNode = nullptr;
     geode::comm::ListenerHandle m_settingListener;
+    bool m_historyActive = true;
 };
 
 GEODE_NS_IV_END
