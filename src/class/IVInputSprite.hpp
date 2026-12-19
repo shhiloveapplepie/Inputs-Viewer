@@ -2,12 +2,13 @@
 #include "IVBackgroundSprite.hpp"
 #include <IVEvent.hpp>
 #include <Geode/loader/SettingV3.hpp>
+#include <vector>
 
 GEODE_NS_IV_BEGIN
 
 enum class CPSCalculation {
     RealTime,
-    PerSecond,
+    PerSecond
 };
 
 class PlayerInputNode;
@@ -19,6 +20,7 @@ public:
     bool init(PlayerInputNode* inputNode, PlayerButton button, char const* playerText);
 public:
     void press(bool pressed, bool updateCounters = true);
+    void update(float dt) override;
     void setShowTotalInputs(bool show);
     void setCPSMode(CPSCalculation mode);
     void setShowCPS(bool show);
@@ -36,8 +38,18 @@ protected:
     void subtractCPS();
     void updateLabelWidth(cocos2d::CCLabelBMFont* font);
     void onTimeWarpChange(float timeScale);
+    void clearInputHistory();
 protected:
+    struct HistoryBar {
+        cocos2d::extension::CCScale9Sprite* sprite = nullptr;
+        float holdDuration = 0.f;
+        float travelDistance = 0.f;
+        bool released = false;
+    };
     PlayerInputNode* m_inputNode = nullptr;
+    std::vector<HistoryBar> m_historyBars;
+    cocos2d::extension::CCScale9Sprite* m_activeHistoryBar = nullptr;
+    bool m_historyPressed = false;
     bool m_shouldUpdateTotalInputsDisplay = false;
     bool m_shouldUpdateCPSDisplay = false;
     unsigned m_totalInputs = 0;
