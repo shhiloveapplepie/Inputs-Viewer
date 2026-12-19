@@ -32,6 +32,7 @@ bool InputsViewLayer::init() {
 }
 
 void InputsViewLayer::handleButton(bool down, PlayerButton input, bool isP1, bool updateCounters) {
+    if (!m_historyActive) return;
     if (isP1) {
         if (m_currentSetting.get().p1Transform.isVisible) {
             m_p1InputNode->handleButton(down, input, updateCounters);
@@ -57,6 +58,12 @@ void InputsViewLayer::setLevelSettings(LevelSettingsType type) {
     m_p2InputNode->setLevelSettings(m_currentSetting);
 
     this->refreshDisplay();
+}
+
+void InputsViewLayer::setHistoryActive(bool active) {
+    m_historyActive = active;
+    m_p1InputNode->setHistoryActive(active);
+    m_p2InputNode->setHistoryActive(active);
 }
 
 void InputsViewLayer::releaseAllButtons() {
