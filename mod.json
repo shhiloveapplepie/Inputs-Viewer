@@ -1,9 +1,9 @@
 {
-	"geode": "5.4.1",
+	"geode": "6.1.0",
 	"gd": {
-		"win": "2.2081",
-		"mac": "2.2081",
-		"android": "2.2081"
+		"win": "2.2091",
+		"mac": "2.2091",
+		"android": "2.2091"
 	},
 	"id": "khronophobia.inputs_viewer",
 	"name": "Inputs Viewer",
@@ -13,13 +13,9 @@
 	"links": {
 		"source": "https://github.com/Khronophobia/Inputs-Viewer"
 	},
-	"tags": [
-		"interface"
-	],
+	"tags": ["interface"],
 	"resources": {
-		"sprites": [
-			"resources/*.png"
-		]
+		"sprites": ["resources/*.png"]
 	},
 	"dependencies": {
 		"geode.node-ids": ">=1.22.0"
@@ -42,15 +38,48 @@
 			"name": "CPS Calculation",
 			"type": "string",
 			"default": "Real-Time",
-			"one-of": [
-				"Real-Time",
-				"Per Second"
-			]
+			"one-of": ["Real-Time", "Per Second"]
 		},
 		"reset-inputs-per-attempt": {
 			"name": "Reset 'Total Inputs' on Each Attempt",
 			"type": "bool",
 			"default": false
+		},
+		"category-history": {
+			"name": "Input History Timeline",
+			"type": "title"
+		},
+		"history-enabled": {
+			"name": "Enable Input History",
+			"type": "bool",
+			"default": true
+		},
+		"history-direction": {
+			"name": "Trail Direction",
+			"type": "string",
+			"default": "Up",
+			"one-of": ["Up", "Down"]
+		},
+		"history-speed": {
+			"name": "Trail Speed (pixels/second)",
+			"type": "int",
+			"default": 100,
+			"min": 10,
+			"max": 500
+		},
+		"history-distance": {
+			"name": "Trail Disappear Distance (pixels)",
+			"type": "int",
+			"default": 180,
+			"min": 20,
+			"max": 1000
+		},
+		"history-length": {
+			"name": "Hold Length (pixels/second)",
+			"type": "int",
+			"default": 30,
+			"min": 5,
+			"max": 150
 		},
 		"category-appearance": {
 			"name": "Appearance",
