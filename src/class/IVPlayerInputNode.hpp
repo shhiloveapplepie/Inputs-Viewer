@@ -16,6 +16,7 @@ public:
     void setShowTotalInputs(bool show);
     void setShowCPS(bool show);
     void releaseAllButtons();
+    void setHistoryActive(bool active);
     void setLevelSettings(LevelSettings const& settings);
     void resetTotalInputs();
     LevelSettings const& getLevelSettings() const noexcept;
