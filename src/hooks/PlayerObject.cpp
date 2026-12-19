@@ -9,6 +9,10 @@ struct PlayerObjectHook : Modify<PlayerObjectHook, PlayerObject> {
         auto gameLayer = static_cast<GJBaseGameLayerHook*>(GJBaseGameLayer::get());
         if (!gameLayer) return result;
         if (!gameLayer->m_fields->m_ivLayer) return result;
+        if (this->m_isDead) {
+            gameLayer->m_fields->m_ivLayer->setHistoryActive(false);
+            return result;
+        }
 
         if (this == gameLayer->m_player1) {
             gameLayer->m_fields->m_ivLayer->handleButton(true, button, true);
@@ -23,6 +27,10 @@ struct PlayerObjectHook : Modify<PlayerObjectHook, PlayerObject> {
         auto gameLayer = static_cast<GJBaseGameLayerHook*>(GJBaseGameLayer::get());
         if (!gameLayer) return result;
         if (!gameLayer->m_fields->m_ivLayer) return result;
+        if (this->m_isDead) {
+            gameLayer->m_fields->m_ivLayer->setHistoryActive(false);
+            return result;
+        }
 
         if (this == gameLayer->m_player1) {
             gameLayer->m_fields->m_ivLayer->handleButton(false, button, true);
