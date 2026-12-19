@@ -74,6 +74,12 @@ void PlayerInputNode::setShowCPS(bool show) {
     m_rightButton->setShowCPS(show);
 }
 
+void PlayerInputNode::setHistoryActive(bool active) {
+    m_jumpButton->setHistoryActive(active);
+    m_leftButton->setHistoryActive(active);
+    m_rightButton->setHistoryActive(active);
+}
+
 void PlayerInputNode::releaseAllButtons() {
     m_jumpButton->press(false, false);
     m_leftButton->press(false, false);
