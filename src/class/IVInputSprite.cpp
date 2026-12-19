@@ -15,16 +15,10 @@ namespace CPSCalculationString {
 }
 
 static CPSCalculation convertCPSCalculation(std::string const& str) {
-    if (str == CPSCalculationString::RealTime) {
-        return CPSCalculation::RealTime;
-    }
-    else if (str == CPSCalculationString::PerSecond) {
-        return CPSCalculation::PerSecond;
-    }
-    else {
-        log::warn("cannot parse the Geode setting 'CPS Calculation'. Using 'Real-Time' instead");
-        return CPSCalculation::RealTime;
-    }
+    if (str == CPSCalculationString::RealTime) return CPSCalculation::RealTime;
+    if (str == CPSCalculationString::PerSecond) return CPSCalculation::PerSecond;
+    log::warn("cannot parse the Geode setting 'CPS Calculation'. Using 'Real-Time' instead");
+    return CPSCalculation::RealTime;
 }
 
 InputSprite::InputSprite()
@@ -61,10 +55,8 @@ bool InputSprite::init(PlayerInputNode* inputNode, PlayerButton button, char con
 
     switch (button) {
     case PlayerButton::Jump: break;
-    case PlayerButton::Left:
-        m_inputSymbol->setRotation(-90.f); break;
-    case PlayerButton::Right:
-        m_inputSymbol->setRotation(90.f); break;
+    case PlayerButton::Left: m_inputSymbol->setRotation(-90.f); break;
+    case PlayerButton::Right: m_inputSymbol->setRotation(90.f); break;
     }
 
     if (playerText) {
@@ -107,12 +99,10 @@ void InputSprite::updateCPSCounter() {
     ++m_clicksPerSecond;
     if (m_currentCPSCalculation == CPSCalculation::RealTime) {
         m_displayedCPS = m_clicksPerSecond;
-        this->runAction(
-            CCSequence::createWithTwoActions(
-                CCDelayTime::create(m_timeScale),
-                CCCallFunc::create(this, callfunc_selector(InputSprite::subtractCPS)
-            ))
-        );
+        this->runAction(CCSequence::createWithTwoActions(
+            CCDelayTime::create(m_timeScale),
+            CCCallFunc::create(this, callfunc_selector(InputSprite::subtractCPS))
+        ));
         m_shouldUpdateCPSDisplay = true;
     }
 }
@@ -127,11 +117,81 @@ void InputSprite::press(bool pressed, bool updateCounters) {
             m_shouldUpdateTotalInputsDisplay = true;
             this->updateCPSCounter();
         }
+
+        if (!m_historyPressed && Mod::get()->getSettingValue<bool>("history-enabled")) {
+            auto bar = CCScale9Sprite::create("background_fill.png"_spr);
+            if (bar) {
+                auto const& color = IVManager::get().m_backgroundPressColor;
+                bar->setColor(ccColor3B(color.r, color.g, color.b));
+                bar->setOpacity(static_cast<GLubyte>(color.a * 0.78f));
+                bar->setAnchorPoint(ccp(0.5f, 0.5f));
+                bar->setContentSize(CCSizeMake(constants::buttonWidth * 0.72f, 3.f));
+                this->addChild(bar, -1);
+                m_historyBars.push_back({bar, 0.f, 0.f, false});
+                m_activeHistoryBar = bar;
+                m_historyPressed = true;
+            }
+        }
     } else {
         this->setBackgroundColor(IVManager::get().m_backgroundReleaseColor);
         this->setOutlineColor(IVManager::get().m_outlineReleaseColor);
         this->setTextColor(IVManager::get().m_textReleaseColor);
+        if (m_activeHistoryBar) {
+            for (auto& history : m_historyBars) {
+                if (history.sprite == m_activeHistoryBar) {
+                    history.released = true;
+                    break;
+                }
+            }
+            m_activeHistoryBar = nullptr;
+        }
+        m_historyPressed = false;
     }
+}
+
+void InputSprite::update(float dt) {
+    if (!Mod::get()->getSettingValue<bool>("history-enabled")) {
+        if (!m_historyBars.empty()) this->clearInputHistory();
+        return;
+    }
+
+    auto const direction = Mod::get()->getSettingValue<std::string>("history-direction");
+    auto const maxDistance = static_cast<float>(Mod::get()->getSettingValue<int>("history-distance"));
+    auto const speed = static_cast<float>(Mod::get()->getSettingValue<int>("history-speed"));
+    auto const lengthScale = static_cast<float>(Mod::get()->getSettingValue<int>("history-length"));
+
+    for (auto it = m_historyBars.begin(); it != m_historyBars.end();) {
+        auto& history = *it;
+        if (history.released) history.travelDistance += speed * dt * m_timeScale;
+        else history.holdDuration += dt * m_timeScale;
+
+        auto const height = std::max(3.f, history.holdDuration * lengthScale);
+        history.sprite->setContentSize(CCSizeMake(constants::buttonWidth * 0.72f, height));
+
+        bool const moveUp = direction != "Down";
+        float const edge = moveUp ? this->getContentHeight() : 0.f;
+        float const y = moveUp
+            ? edge + height * 0.5f + history.travelDistance
+            : edge - height * 0.5f - history.travelDistance;
+        history.sprite->setPosition(ccp(this->getContentWidth() * 0.5f, y));
+
+        if (history.released && history.travelDistance >= maxDistance) {
+            if (m_activeHistoryBar == history.sprite) m_activeHistoryBar = nullptr;
+            this->removeChild(history.sprite, true);
+            it = m_historyBars.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+void InputSprite::clearInputHistory() {
+    for (auto const& history : m_historyBars) {
+        this->removeChild(history.sprite, true);
+    }
+    m_historyBars.clear();
+    m_activeHistoryBar = nullptr;
+    m_historyPressed = false;
 }
 
 void InputSprite::setMinimal(bool minimal) {
@@ -142,49 +202,33 @@ void InputSprite::setMinimal(bool minimal) {
 }
 
 void InputSprite::setShowTotalInputs(bool show) {
-    if (show) {
-        m_totalInputsText->setVisible(true);
-    } else {
-        m_totalInputsText->setVisible(false);
-    }
+    m_totalInputsText->setVisible(show);
 }
 
 void InputSprite::setShowCPS(bool show) {
-    if (show) {
-        m_cpsText->setVisible(true);
-    } else {
-        m_cpsText->setVisible(false);
-    }
+    m_cpsText->setVisible(show);
 }
 
 void InputSprite::updateButtonAppearance() {
     if (m_inputNode->getLevelSettings().showTotalInputs || m_inputNode->getLevelSettings().showCPS) {
-        static_cast<AnchorLayoutOptions*>(m_inputSymbol->getLayoutOptions())
-            ->setOffset(ccp(0.f, -7.5f));
-        if (m_playerText) static_cast<AnchorLayoutOptions*>(m_playerText->getLayoutOptions())
-            ->setOffset(ccp(0.f, -7.5f));
+        static_cast<AnchorLayoutOptions*>(m_inputSymbol->getLayoutOptions())->setOffset(ccp(0.f, -7.5f));
+        if (m_playerText) static_cast<AnchorLayoutOptions*>(m_playerText->getLayoutOptions())->setOffset(ccp(0.f, -7.5f));
         this->setContentHeight(constants::buttonHeightTall);
     } else {
-        static_cast<AnchorLayoutOptions*>(m_inputSymbol->getLayoutOptions())
-            ->setOffset(ccp(0.f, -constants::buttonHeightNormal * 0.5f));
-        if (m_playerText) static_cast<AnchorLayoutOptions*>(m_playerText->getLayoutOptions())
-            ->setOffset(ccp(0.f, -constants::buttonHeightNormal * 0.5f));
+        static_cast<AnchorLayoutOptions*>(m_inputSymbol->getLayoutOptions())->setOffset(ccp(0.f, -constants::buttonHeightNormal * 0.5f));
+        if (m_playerText) static_cast<AnchorLayoutOptions*>(m_playerText->getLayoutOptions())->setOffset(ccp(0.f, -constants::buttonHeightNormal * 0.5f));
         this->setContentHeight(constants::buttonHeightNormal);
     }
 
     if (m_inputNode->getLevelSettings().showTotalInputs ^ m_inputNode->getLevelSettings().showCPS) {
         m_textScale = 0.55f;
-        static_cast<AnchorLayoutOptions*>(m_totalInputsText->getLayoutOptions())
-            ->setOffset(ccp(0.f, 8.f));
-        static_cast<AnchorLayoutOptions*>(m_cpsText->getLayoutOptions())
-            ->setOffset(ccp(0.f, 8.f));
+        static_cast<AnchorLayoutOptions*>(m_totalInputsText->getLayoutOptions())->setOffset(ccp(0.f, 8.f));
+        static_cast<AnchorLayoutOptions*>(m_cpsText->getLayoutOptions())->setOffset(ccp(0.f, 8.f));
     } else if (m_inputNode->getLevelSettings().showTotalInputs && m_inputNode->getLevelSettings().showCPS) {
         m_textScale = 0.45f;
-        static_cast<AnchorLayoutOptions*>(m_totalInputsText->getLayoutOptions())
-            ->setOffset(ccp(0.f, 11.5f));
-        static_cast<AnchorLayoutOptions*>(m_cpsText->getLayoutOptions())
-            ->setOffset(ccp(0.f, 5.f));
-    }   
+        static_cast<AnchorLayoutOptions*>(m_totalInputsText->getLayoutOptions())->setOffset(ccp(0.f, 11.5f));
+        static_cast<AnchorLayoutOptions*>(m_cpsText->getLayoutOptions())->setOffset(ccp(0.f, 5.f));
+    }
 
     this->updateLabelWidth(m_totalInputsText);
     this->updateLabelWidth(m_cpsText);
@@ -202,7 +246,7 @@ void InputSprite::cpsSchedule(float) {
 }
 
 void InputSprite::subtractCPS() {
-    --m_clicksPerSecond;
+    if (m_clicksPerSecond > 0) --m_clicksPerSecond;
     m_displayedCPS = m_clicksPerSecond;
     m_shouldUpdateCPSDisplay = true;
 }
