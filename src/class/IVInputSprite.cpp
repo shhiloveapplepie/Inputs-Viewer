@@ -118,7 +118,7 @@ void InputSprite::press(bool pressed, bool updateCounters) {
             this->updateCPSCounter();
         }
 
-        if (!m_historyPressed && Mod::get()->getSettingValue<bool>("history-enabled")) {
+        if (m_historyActive && !m_historyPressed && Mod::get()->getSettingValue<bool>("history-enabled")) {
             auto bar = CCScale9Sprite::create("background_fill.png"_spr);
             if (bar) {
                 auto const& color = IVManager::get().m_backgroundPressColor;
@@ -150,6 +150,7 @@ void InputSprite::press(bool pressed, bool updateCounters) {
 }
 
 void InputSprite::update(float dt) {
+    if (!m_historyActive) return;
     if (!Mod::get()->getSettingValue<bool>("history-enabled")) {
         if (!m_historyBars.empty()) this->clearInputHistory();
         return;
@@ -175,7 +176,13 @@ void InputSprite::update(float dt) {
             : edge - height * 0.5f - history.travelDistance;
         history.sprite->setPosition(ccp(this->getContentWidth() * 0.5f, y));
 
-        if (history.released && history.travelDistance >= maxDistance) {
+        constexpr float fadeDistance = 32.f;
+        if (history.released && history.travelDistance > maxDistance) {
+            float const fadeProgress = std::clamp((history.travelDistance - maxDistance) / fadeDistance, 0.f, 1.f);
+            history.sprite->setOpacity(static_cast<GLubyte>(255.f * (1.f - fadeProgress)));
+        }
+
+        if (history.released && history.travelDistance >= maxDistance + fadeDistance) {
             if (m_activeHistoryBar == history.sprite) m_activeHistoryBar = nullptr;
             this->removeChild(history.sprite, true);
             it = m_historyBars.erase(it);
