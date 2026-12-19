@@ -20,6 +20,7 @@ public:
     bool init(PlayerInputNode* inputNode, PlayerButton button, char const* playerText);
 public:
     void press(bool pressed, bool updateCounters = true);
+    void setHistoryActive(bool active) noexcept { m_historyActive = active; }
     void update(float dt) override;
     void setShowTotalInputs(bool show);
     void setCPSMode(CPSCalculation mode);
@@ -50,6 +51,7 @@ protected:
     std::vector<HistoryBar> m_historyBars;
     cocos2d::extension::CCScale9Sprite* m_activeHistoryBar = nullptr;
     bool m_historyPressed = false;
+    bool m_historyActive = true;
     bool m_shouldUpdateTotalInputsDisplay = false;
     bool m_shouldUpdateCPSDisplay = false;
     unsigned m_totalInputs = 0;
